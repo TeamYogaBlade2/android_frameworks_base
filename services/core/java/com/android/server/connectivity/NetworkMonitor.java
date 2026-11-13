@@ -91,12 +91,16 @@ public class NetworkMonitor extends StateMachine {
     // Default configuration values for captive portal detection probes.
     // TODO: append a random length parameter to the default HTTPS url.
     // TODO: randomize browser version ids in the default User-Agent String.
-    private static final String DEFAULT_HTTPS_URL     = "https://www.google.com/generate_204";
-    private static final String DEFAULT_HTTP_URL      =
-            "http://connectivitycheck.gstatic.com/generate_204";
-    private static final String DEFAULT_FALLBACK_URL  = "http://www.google.com/gen_204";
+    // B8000: Google 的连通性探测地址在中国大陆不可达，会导致 WiFi 已经
+    // 连上、DHCP/DNS 正常，但 NetworkMonitor 判定为“无 Internet”
+    // （everValidated=false），状态栏打叉、部分应用拒绝走 WiFi。
+    // 换成大陆可访问的 generate_204 端点（均实测返回 204）。
+    private static final String DEFAULT_HTTPS_URL     = "https://connect.rom.miui.com/generate_204";
+    private static final String DEFAULT_HTTP_URL      = "http://connect.rom.miui.com/generate_204";
+    private static final String DEFAULT_FALLBACK_URL  = "http://wifi.vivo.com.cn/generate_204";
     private static final String DEFAULT_OTHER_FALLBACK_URLS =
-            "http://play.googleapis.com/generate_204";
+            "http://connectivitycheck.platform.hicloud.com/generate_204,"
+            + "http://www.qualcomm.cn/generate_204";
     private static final String DEFAULT_USER_AGENT    = "Mozilla/5.0 (X11; Linux x86_64) "
                                                       + "AppleWebKit/537.36 (KHTML, like Gecko) "
                                                       + "Chrome/60.0.3112.32 Safari/537.36";
