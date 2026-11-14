@@ -259,6 +259,10 @@ static jobject doDecode(JNIEnv* env, SkStreamRewindable* stream, jobject padding
         jobject jcolorSpace = env->GetObjectField(options, gOptions_colorSpaceFieldID);
         prefColorSpace = GraphicsJNI::getNativeColorSpace(env, jcolorSpace);
         isHardware = GraphicsJNI::isHardwareConfig(env, jconfig);
+        /* B8000: hardware bitmaps are backed by gralloc/EGLImage; some apps
+         * (e.g. F-Droid/Coil screenshots) render them with a broken stride.
+         * Force software bitmaps until the gralloc/EGLImage path is fixed. */
+        isHardware = false;
         isMutable = env->GetBooleanField(options, gOptions_mutableFieldID);
         requireUnpremultiplied = !env->GetBooleanField(options, gOptions_premultipliedFieldID);
         javaBitmap = env->GetObjectField(options, gOptions_bitmapFieldID);
