@@ -7252,6 +7252,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     @Override
     public boolean rotationHasCompatibleMetricsLw(int orientation, int rotation) {
+        if (mForceDefaultOrientation) {
+            /* B8000: the panel is fixed 1280x800 landscape and the device has
+             * no orientation sensor.  Returning false here makes WMS turn on
+             * "alt orientation", which shrinks the logical display to a
+             * portrait letterbox (e.g. 615x800) for portrait-only apps such as
+             * APKPure.  Treat every requested orientation as compatible so
+             * apps always get the full landscape screen and lay out with the
+             * landscape configuration. */
+            return true;
+        }
         switch (orientation) {
             case ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:
             case ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT:
