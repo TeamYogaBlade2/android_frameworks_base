@@ -1525,8 +1525,26 @@ static jobject Bitmap_createHardwareBitmap(JNIEnv* env, jobject, jobject graphic
 
 static jobject Bitmap_createGraphicBufferHandle(JNIEnv* env, jobject, jlong bitmapPtr) {
     LocalScopedBitmap bitmapHandle(bitmapPtr);
-    LOG_ALWAYS_FATAL_IF(!bitmapHandle->isHardware(),
-            "Hardware config is only supported config in Bitmap_getGraphicBuffer");
+
+    if (!bitmapHandle->isHardware()) {
+        /* B8000: BitmapFactory is forced to decode software bitmaps (see
+         * BitmapFactory.cpp) because the PVR/gralloc EGLImage path samples
+         * hardware bitmaps with a wrong stride.  Callers that only want the
+         * gralloc buffer (task snapshots) still pass those software bitmaps
+         * here.  This used to be LOG_ALWAYS_FATAL, which aborted
+         * system_server when a task snapshot was loaded.  Promote a copy to
+         * a hardware bitmap instead, and fail gracefully if that is not
+         * possible. */
+        SkBitmap src;
+        bitmapHandle->bitmap().getSkBitmap(&src);
+        sk_sp<Bitmap> hwBitmap = Bitmap::allocateHardwareBitmap(src);
+        if (!hwBitmap.get()) {
+            ALOGW("Failed to allocate hardware bitmap for software bitmap buffer");
+            return NULL;
+        }
+        sp<GraphicBuffer> buffer(hwBitmap->graphicBuffer());
+        return createJavaGraphicBuffer(env, buffer);
+    }
 
     Bitmap& hwuiBitmap = bitmapHandle->bitmap();
     sp<GraphicBuffer> buffer(hwuiBitmap.graphicBuffer());
