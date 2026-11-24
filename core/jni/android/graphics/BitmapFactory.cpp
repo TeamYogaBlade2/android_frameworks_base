@@ -258,11 +258,12 @@ static jobject doDecode(JNIEnv* env, SkStreamRewindable* stream, jobject padding
         prefColorType = GraphicsJNI::getNativeBitmapColorType(env, jconfig);
         jobject jcolorSpace = env->GetObjectField(options, gOptions_colorSpaceFieldID);
         prefColorSpace = GraphicsJNI::getNativeColorSpace(env, jcolorSpace);
+        /* B8000: hardware bitmaps used to come out with shifted rows for
+         * widths whose gralloc stride is larger than the width (e.g. 1080 ->
+         * 1088).  The cause was the PowerVR glTexSubImage2D upload into the
+         * EGLImage; hwui now uploads those bitmaps one row at a time, so the
+         * hardware path is usable again. */
         isHardware = GraphicsJNI::isHardwareConfig(env, jconfig);
-        /* B8000: hardware bitmaps are backed by gralloc/EGLImage; some apps
-         * (e.g. F-Droid/Coil screenshots) render them with a broken stride.
-         * Force software bitmaps until the gralloc/EGLImage path is fixed. */
-        isHardware = false;
         isMutable = env->GetBooleanField(options, gOptions_mutableFieldID);
         requireUnpremultiplied = !env->GetBooleanField(options, gOptions_premultipliedFieldID);
         javaBitmap = env->GetObjectField(options, gOptions_bitmapFieldID);

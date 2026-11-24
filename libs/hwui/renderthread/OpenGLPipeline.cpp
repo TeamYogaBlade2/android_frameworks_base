@@ -346,8 +346,27 @@ static bool uploadBitmapToGraphicBuffer(uirenderer::Caches& caches, SkBitmap& bi
 
     GL_CHECKPOINT(MODERATE);
 
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, bitmap.width(), bitmap.height(),
-            format, type, bitmap.getPixels());
+    // B8000: the PowerVR driver ignores the EGLImage destination stride when
+    // uploading more than one row: it packs the rows at |width|.  Any buffer
+    // whose gralloc stride is larger than its width (e.g. 1080 -> 1088) then
+    // gets shifted rows, which shows up as garbled horizontal lines.  Upload
+    // one row at a time; the driver does use the texture stride for the y
+    // offset of each call.
+    {
+        static int sRowUploadLogs = 0;
+        if (buffer.getStride() != (uint32_t)bitmap.width() && sRowUploadLogs < 5) {
+            ALOGW("B8000 hwbitmap %dx%d stride=%u rowBytes=%zu (per-row upload)",
+                    bitmap.width(), bitmap.height(), buffer.getStride(),
+                    bitmap.rowBytes());
+            ++sRowUploadLogs;
+        }
+        const uint8_t* pixels = static_cast<const uint8_t*>(bitmap.getPixels());
+        const size_t rowBytes = bitmap.rowBytes();
+        for (int y = 0; y < bitmap.height(); ++y) {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, bitmap.width(), 1,
+                    format, type, pixels + (size_t)y * rowBytes);
+        }
+    }
 
     GL_CHECKPOINT(MODERATE);
 

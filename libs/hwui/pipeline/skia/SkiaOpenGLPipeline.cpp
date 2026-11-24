@@ -360,8 +360,20 @@ sk_sp<Bitmap> SkiaOpenGLPipeline::allocateHardwareBitmap(renderthread::RenderThr
     // glTexSubImage2D is synchronous in sense that it memcpy() from pointer that we provide.
     // But asynchronous in sense that driver may upload texture onto hardware buffer when we first
     // use it in drawing
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, info.width(), info.height(), format, type,
-            bitmap.getPixels());
+    // B8000: the PowerVR driver ignores the EGLImage destination stride when
+    // uploading more than one row: it packs the rows at |width|.  Any buffer
+    // whose gralloc stride is larger than its width (e.g. 1080 -> 1088) then
+    // gets shifted rows, which shows up as garbled horizontal lines.  Upload
+    // one row at a time; the driver does use the texture stride for the y
+    // offset of each call.
+    {
+        const uint8_t* pixels = static_cast<const uint8_t*>(bitmap.getPixels());
+        const size_t rowBytes = bitmap.rowBytes();
+        for (int y = 0; y < bitmap.height(); ++y) {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, bitmap.width(), 1,
+                    format, type, pixels + (size_t)y * rowBytes);
+        }
+    }
     GL_CHECKPOINT(MODERATE);
 
     // The fence is used to wait for the texture upload to finish
