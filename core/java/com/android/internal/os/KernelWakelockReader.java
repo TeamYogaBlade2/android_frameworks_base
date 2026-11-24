@@ -79,8 +79,12 @@ public class KernelWakelockReader {
                     is = new FileInputStream(sWakeupSourceFile);
                     wakeup_sources = true;
                 } catch (java.io.FileNotFoundException e2) {
-                    Slog.wtf(TAG, "neither " + sWakelockFile + " nor " +
-                            sWakeupSourceFile + " exists");
+                    // B8000: 3.4 内核既没有 /proc/wakelocks 也没有 /d/wakeup_sources。
+                    // 原版用 Slog.wtf → RuntimeInit.wtf → AMS.handleApplicationWtf
+                    // 返回 true 时会直接 Process.killProcess(myPid()) 杀掉 system_server。
+                    // 这台设备本就没有这两个节点，降级为 error 并返回 null 即可。
+                    Slog.e(TAG, "neither " + sWakelockFile + " nor " +
+                            sWakeupSourceFile + " exists (ignored on this kernel)");
                     return null;
                 }
             }
