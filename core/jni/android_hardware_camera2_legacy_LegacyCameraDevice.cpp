@@ -677,11 +677,12 @@ static jint LegacyCameraDevice_nativeSetSurfaceOrientation(JNIEnv* env, jobject 
 
     int32_t transform = 0;
 
-    if ((err = CameraUtils::getRotationTransform(staticMetadata, /*out*/&transform)) != NO_ERROR) {
-        ALOGE("%s: Invalid rotation transform %s (%d)", __FUNCTION__, strerror(-err),
-                err);
-        return err;
-    }
+    /* B8000: the Camera2 legacy path already rotates the preview in the GL
+     * renderer using the input SurfaceTexture's transform (sensor
+     * orientation). Applying the same transform again as a sticky buffer
+     * transform double-rotates the preview (CameraX QR scanner showed the
+     * image 180° flipped). Keep the output buffer transform identity. */
+    (void)staticMetadata;
 
     ALOGV("%s: Setting buffer sticky transform to %d", __FUNCTION__, transform);
 
